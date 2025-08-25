@@ -1,0 +1,58 @@
+server:
+  port: 8081
+
+spring:
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${rabbitmq.username:guest}
+    password: ${rabbitmq.password:guest}
+    
+  application:
+    name: product-service
+
+  datasource:
+    url: jdbc:h2:mem:productdb
+    driverClassName: org.h2.Driver
+    username: ${db.username:username}
+    password: ${db.password:password}
+
+  jpa:
+    defer-datasource-initialization: true
+    hibernate:
+      ddl-auto: create
+    show-sql: true
+
+  h2:
+    console:
+      enabled: true
+
+  sql:
+    init:
+      mode: always
+      data-locations: classpath:data.sql
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - bus-refresh
+          - prometheus
+          
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
+
+  tracing:
+    sampling:
+      probability: 1.0
+      
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+custom:
+  message: "Welcome to the Product Service!"

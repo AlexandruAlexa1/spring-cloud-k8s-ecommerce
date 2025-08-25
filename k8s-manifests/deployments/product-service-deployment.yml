@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-service
+
+spec:
+  replicas: 1                                 # Run 1 instances of the service
+
+  strategy:
+    type: RollingUpdate                       # Update pods gradually
+    rollingUpdate:
+      maxUnavailable: 1                       # Allow 1 pod to be down during update
+      maxSurge: 1                              # Allow 1 extra pod during update
+
+  selector:
+    matchLabels:
+      app: product-service
+
+  template:
+    metadata:
+      labels:
+        app: product-service
+
+    spec:
+      containers:
+        - name: product-service
+          image: xalx1/product-service:2.0.0-k8s   # Docker image
+          imagePullPolicy: Always              # Always pull the latest image
+          ports:
+            - containerPort: 8081              # Expose app on port 8081
+
+          envFrom:
+            - configMapRef:
+                name: product-service-config   # Load env vars from ConfigMap
+            - secretRef:
+                name: product-service-secret   # Load secrets from Secret
+
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_PASSWORD
+
+          readinessProbe:                      # Checks if app is ready for traffic
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 10            # Start checking after 10s
+            periodSeconds: 10                  # Check every 10s
+
+          livenessProbe:                       # Checks if app is still alive
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 240           # Start checking after 240s
+            periodSeconds: 10                  # Check every 10s
+
+          resources:                           # CPU & memory management
+            requests:
+              memory: "256Mi"                  # Minimum guaranteed memory
+              cpu: "250m"                      # Minimum guaranteed CPU
+            limits:
+              memory: "512Mi"                  # Max allowed memory
+              cpu: "500m"                      # Max allowed CPU

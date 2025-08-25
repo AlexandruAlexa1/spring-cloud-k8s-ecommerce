@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+spec:
+  replicas: 1                                 # Run 1 instance of RabbitMQ
+  selector:
+    matchLabels:
+      app: rabbitmq
+
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:3.8.9-management    # RabbitMQ image with management plugin
+          ports:
+            - containerPort: 5672             # AMQP port
+            - containerPort: 15672            # Management UI port
+
+          envFrom:
+            - secretRef:
+                name: rabbitmq-secret         # Load env vars from Secret
+
+          volumeMounts:
+            - name: rabbitmq-data
+              mountPath: /var/lib/rabbitmq    # Persistent data storage
+
+          livenessProbe:                      # Check if container is alive
+            httpGet:
+              path: /
+              port: 15672
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+
+          readinessProbe:                     # Check if container is ready
+            httpGet:
+              path: /
+              port: 15672
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 5
+
+          resources:                         # Resource requests and limits
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+
+      volumes:
+        - name: rabbitmq-data
+          persistentVolumeClaim:
+            claimName: rabbitmq-pvc            # PVC for RabbitMQ data

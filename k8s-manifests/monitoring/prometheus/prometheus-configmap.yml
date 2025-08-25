@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: monitoring
+data:
+  prometheus.yml: |               # Main Prometheus configuration in YAML
+    global:
+      scrape_interval: 15s         # Prometheus will collect metrics every 15 seconds
+
+    scrape_configs:
+      - job_name: 'spring-boot'    # Job name for identifying this scrape configuration
+
+        metrics_path: /actuator/prometheus  # Endpoint exposed by Spring Boot apps for Prometheus metrics
+
+        static_configs:
+          - targets:               # List of services to scrape metrics from
+              - 'gateway-service.default.svc.cluster.local:8080'   # Full service address for gateway-server inside Kubernetes
+              - 'product-service.default.svc.cluster.local:8081'  # Full service address for product-service inside Kubernetes
+              - 'order-service.default.svc.cluster.local:8082'    # Full service address for order-service inside Kubernetes
+              - 'notification-service.default.svc.cluster.local:8083' # Full service address for notification-service inside Kubernetes
+

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: monitoring
+data:
+  prometheus.yaml: |         # ConfigMap data defining Grafana data sources in YAML format
+    apiVersion: 1              # Grafana provisioning API version
+    datasources:
+      - name: Prometheus       # Name of the data source as it will appear in Grafana UI
+        type: prometheus       # Type of data source (Prometheus)
+        access: proxy          # Grafana accesses Prometheus through its backend (proxy mode)
+        url: http://prometheus.monitoring.svc.cluster.local:9090  # Internal URL of Prometheus service in Kubernetes
+        isDefault: true        # Sets this data source as the default one in Grafana

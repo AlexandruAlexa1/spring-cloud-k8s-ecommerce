@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zipkin
+spec:
+  replicas: 1                                 # Run 1 instance of Zipkin
+  selector:
+    matchLabels:
+      app: zipkin
+
+  template:
+    metadata:
+      labels:
+        app: zipkin
+
+    spec:
+      containers:
+        - name: zipkin
+          image: openzipkin/zipkin:latest     # Zipkin Docker image
+          ports:
+            - containerPort: 9411             # Zipkin default port
+
+          livenessProbe:                      # Check if container is alive
+            httpGet:
+              path: /
+              port: 9411
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+
+          readinessProbe:                     # Check if container is ready
+            httpGet:
+              path: /
+              port: 9411
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 5
+
+          resources:                         # Resource requests and limits
+            limits:
+              cpu: 300m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 256Mi

@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-server
+
+spec:
+  replicas: 1                                 # Run 1 instance of the gateway
+
+  strategy:
+    type: RollingUpdate                       # Gradual update strategy
+    rollingUpdate:
+      maxUnavailable: 1                       # Max 1 pod down during update
+      maxSurge: 1                              # Max 1 extra pod during update
+
+  selector:
+    matchLabels:
+      app: gateway-server
+
+  template:
+    metadata:
+      labels:
+        app: gateway-server
+
+    spec:
+      containers:
+        - name: gateway-server
+          image: xalx1/gateway-server:2.0.0-k8s    # Docker image version
+          imagePullPolicy: Always              # Always pull latest image
+          ports:
+            - containerPort: 8080              # Expose port 8080
+
+          envFrom:
+            - configMapRef:
+                name: gateway-server-config    # Load env vars from ConfigMap
+
+          readinessProbe:                      # Checks if app is ready for traffic
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+
+          livenessProbe:                       # Checks if app is still alive
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 240           # Start checking after 240s
+            periodSeconds: 10
+
+          resources:                           # Resources reservations and limits
+            requests:
+              memory: "512Mi"                  # Reserve 512Mi RAM
+              cpu: "500m"                      # Reserve 0.5 CPU
+            limits:
+              memory: "1Gi"                    # Max 1Gi RAM
+              cpu: "1"                         # Max 1 CPU

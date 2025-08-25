@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1                                 # Run 1 instance of Redis
+  selector:
+    matchLabels:
+      app: redis
+
+  template:
+    metadata:
+      labels:
+        app: redis
+
+    spec:
+      containers:
+        - name: redis
+          image: redis:latest                 # Redis image
+          ports:
+            - containerPort: 6379             # Redis default port
+
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data                 # Data directory for persistence
+
+          livenessProbe:                      # Check if container is alive
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 30
+            periodSeconds: 10
+
+          readinessProbe:                     # Check if container is ready
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          resources:                         # Resource requests and limits
+            limits:
+              cpu: 300m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 256Mi
+
+      volumes:
+        - name: redis-data
+          persistentVolumeClaim:
+            claimName: redis-pvc              # PVC for Redis data storage
